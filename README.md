@@ -1,30 +1,19 @@
 # cuvos
 
-Small Python command for ipv6 count across URLs, written so the output can be committed and diffed.
+The cuvos CLI is an IPv6 address validator for web links, producing stable reports that suit version control.
 
-cuvos - ipv6 count for URLs, in Python
+cuvos: an IPv6 host tallying checker for web links
 
+## Why it exists
 
-## Documentation
+Some context: canonical URLs normally omit the standard ports 80 and 443. Domain names with non-Latin characters are also matched in their punycode spelling.
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about ipv6 count
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/cuvos/releases) and [wiki](https://github.com/gomyx/cuvos/wiki)
-
-## Motivation
-
-Background. Default ports (80, 443) are usually dropped in canonical form. On top of that, internationalized domain names are compared in punycode form.
-
-## Running it
+## How to invoke
 
 ```sh
 python -m cuvos sample.url
 ```
-
-From code:
+As a library:
 
 ```python
 from main import run
@@ -32,47 +21,45 @@ from main import run
 code = run(["--write", "sample.url"])
 raise SystemExit(code)
 ```
+Return codes: 0 all good, 1 problems, 2 input not readable.
 
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
+## Checks performed
 
-## What it catches
+- The path /a/../b collapses to /b, a step certain proxies leave out.
+- Hex digits in percent escapes may be either case, yet plenty of software matches them byte by byte.
+- Most servers ignore the order of query parameters, which trips up simplistic caches.
+- RFC 3986 and the WHATWG URL specification disagree on how to read certain inputs.
 
-- A path of /a/../b normalizes to /b, which some proxies skip.
-- Percent-encoding is case-insensitive in hex digits but many tools compare bytes.
-- Query parameter order is not significant to most servers but breaks naive caching.
-- The WHATWG URL standard and RFC 3986 parse some inputs differently.
-
-## Getting it
+## Setup
 
 ```sh
 pip install git+https://github.com/gomyx/cuvos
 ```
+One stdlib-only file for Python 3.10+.
 
-Single file, standard library only. Works on Python 3.10 or newer.
+## Command options
 
-## Flags
-
-| Option | Effect |
+| Switch | Behaviour |
 |---|---|
-| `--format ndjson` | one JSON object per finding |
-| `--silent` | suppress output; rely on the exit code |
-| `-` | read from stdin |
-| `--write` | save a repaired copy as <input>.fixed |
-| `--limit N` | inspect at most N URLs |
+| `--format ndjson` | one JSON record per problem |
+| `--silent` | mute; rely on return code |
+| `-` | take input from standard input |
+| `--write` | save repairs to <input>.fixed |
+| `--limit N` | examine no more than N URLs |
 
-## Known gaps
+## Limitations
 
-Speed is secondary to correct, repeatable results.
+Accuracy and repeatability come ahead of raw speed.
 
-## Helping out
+## Contributing
 
-Patches with a fixture are easy to merge.
+A fix that ships with sample input is simple to accept.
 
-## Notes on URLs
+## Background on URLs
 
-Default ports (80, 443) are usually dropped in canonical form. Internationalized domain names are compared in punycode form. A path of /a/../b normalizes to /b, which some proxies skip. Percent-encoding is case-insensitive in hex digits but many tools compare bytes. Query parameter order is not significant to most servers but breaks naive caching. The WHATWG URL standard and RFC 3986 parse some inputs differently.
+Canonical URLs normally omit the standard ports 80 and 443. Non-Latin domain names are matched in punycode spelling. The path /a/../b collapses to /b, a step certain proxies leave out. Hex digits in percent escapes may be either case, yet plenty of software matches bytes. Most servers ignore query parameter order, which trips up simplistic caches. RFC 3986 and the WHATWG URL specification disagree on certain inputs.
 
-## Sample output
+## Example output
 
 ```
 cuvos [note] URL #1: default ports (80, 443) are usually dropped in canonical for
@@ -83,15 +70,23 @@ cuvos [repair] URL #5: query parameter order is not significant to most servers 
 cuvos [pass] URL #6: the WHATWG URL standard and RFC 3986 parse some inputs diffe
 cuvos [pass] URL #7: default ports (80, 443) are usually dropped in canonical for
 ```
+## How it is tested
 
-## Tests
+In tests/, each check has a sample and expected report, compared exactly. Every repaired defect adds one.
 
-Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
+## Design decisions
 
-## Choices made
+Checking is rigorous unless you relax it with switches. Unclear cases are surfaced instead of guessed at. Results come out sorted and repeatable.
 
-Strict by default, with flags to loosen. Ambiguity is reported, never guessed. Output is ordered and reproducible.
+## Release history
 
-## History
+- v0.1.0: first tagged version.
 
-- v0.1.0: initial tagged release.
+## Further reading
+
+- [How to use it](./USAGE.md): switches and return codes
+- [How it is built](./DESIGN.md): scope and report format
+- [Questions people ask](./FAQ.md): answers about IPv6 counting
+- [Release notes](./CHANGELOG.md): per-version differences
+- [Worked samples](./EXAMPLES.md): inputs with their output
+- [Downloads](https://github.com/gomyx/cuvos/releases) plus the [project wiki](https://github.com/gomyx/cuvos/wiki)
